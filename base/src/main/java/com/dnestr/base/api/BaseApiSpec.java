@@ -19,7 +19,8 @@ import java.util.Map;
  * the subclass.
  * <p>
  * Every spec logs the full request and response when a {@code then()} check on it fails (and stays
- * quiet otherwise), so callers don't need {@code .log().ifValidationFails()} on each call. Extra
+ * quiet otherwise), with credential headers hidden (see {@link #blacklistedHeaders()}), so callers
+ * don't need {@code .log().ifValidationFails()} on each call. Extra
  * REST-assured filters, e.g. a report-attachment filter, are added by overriding {@link #filters()}.
  * To retry a call on {@code 429 Too Many Requests}, wrap it in {@link RateLimitRetry#onRateLimit}.
  */
@@ -41,13 +42,22 @@ public abstract class BaseApiSpec {
     }
 
     /**
+     * Request headers whose values a failed call's log replaces with {@code [ BLACKLISTED ]}, whatever their case, on
+     * top of REST-assured's default sensitive ones ({@code Authorization}, {@code Proxy-Authorization},
+     * {@code Cookie}). Override to add a service's own credential header, keeping these with {@code super}.
+     * Response headers are logged as received: REST-assured builds that log without the blacklist.
+     */
+    protected List<String> blacklistedHeaders() {
+        return List.of("Api-Key", "X-Api-Key");
+    }
+
+    /**
      * A request spec pointed at {@link #getUrl()}/{@link #getPath()}, sending and expecting JSON,
-     * with no authentication applied, request/response logging on validation failure, and
-     * {@link #filters()} attached.
+     * with no authentication applied, request/response logging on validation failure with
+     * {@link #blacklistedHeaders()} hidden, and {@link #filters()} attached.
      */
     public RequestSpecification baseSpec() {
-        RestAssuredConfig config = RestAssured.config()
-                .logConfig(LogConfig.logConfig().enableLoggingOfRequestAndResponseIfValidationFails());
+        RestAssuredConfig config = RestAssured.config().logConfig(logConfig());
         return RestAssured.given()
                 .config(config)
                 .filters(filters())
@@ -55,6 +65,17 @@ public abstract class BaseApiSpec {
                 .basePath(getPath())
                 .accept(ContentType.JSON)
                 .contentType(ContentType.JSON);
+    }
+
+    /** blacklistHeaders(Collection) would replace REST-assured's defaults and match case-sensitively; blacklistHeader keeps both. */
+    private LogConfig logConfig() {
+        LogConfig config = LogConfig.logConfig()
+                .blacklistDefaultSensitiveHeaders()
+                .enableLoggingOfRequestAndResponseIfValidationFails();
+        for (String header : blacklistedHeaders()) {
+            config = config.blacklistHeader(header);
+        }
+        return config;
     }
 
     /** {@link #baseSpec()} with an {@code Authorization: Bearer <jwt>} header. */

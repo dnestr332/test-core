@@ -1,14 +1,24 @@
 package com.dnestr.base.api;
 
+import com.sun.net.httpserver.HttpServer;
 import io.restassured.filter.Filter;
 import io.restassured.specification.FilterableRequestSpecification;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 class BaseApiSpecTest {
@@ -99,6 +109,104 @@ class BaseApiSpecTest {
         FilterableRequestSpecification built = (FilterableRequestSpecification) withFilters.bearer("token-123");
 
         assertThat(built.getDefinedFilters()).containsExactly(filter);
+    }
+
+    @Test
+    void failedCall_logHidesDefaultSensitiveRequestHeaders() throws IOException {
+        String log = logOfFailedCall(new LocalApiSpec(), spec -> spec.bearer("secret-jwt").header("Cookie", "session=secret-cookie"));
+
+        assertThat(log).contains("Authorization=[ BLACKLISTED ]", "Cookie=[ BLACKLISTED ]")
+                .doesNotContain("secret-jwt", "secret-cookie");
+    }
+
+    @Test
+    void failedCall_logHidesApiKeyHeaderWhateverItsCase() throws IOException {
+        String log = logOfFailedCall(new LocalApiSpec(),
+                spec -> spec.apiKeyHeader("api-key", "secret-key").header("X-API-KEY", "secret-upper-key"));
+
+        assertThat(log).contains("api-key=[ BLACKLISTED ]", "X-API-KEY=[ BLACKLISTED ]")
+                .doesNotContain("secret-key", "secret-upper-key");
+    }
+
+    @Test
+    void failedCall_logKeepsOtherHeadersReadable() throws IOException {
+        String log = logOfFailedCall(new LocalApiSpec(), spec -> spec.headers(Map.of("X-Trace", "trace-123")));
+
+        assertThat(log).contains("X-Trace=trace-123");
+    }
+
+    @Test
+    void failedCall_logHidesAHeaderASubclassAddsAndStillTheDefaults() throws IOException {
+        LocalApiSpec withSignature = new LocalApiSpec() {
+            @Override
+            protected List<String> blacklistedHeaders() {
+                return Stream.concat(super.blacklistedHeaders().stream(), Stream.of("X-Signature")).toList();
+            }
+        };
+
+        String log = logOfFailedCall(withSignature,
+                spec -> spec.bearer("secret-jwt").header("X-Signature", "secret-signature").header("X-Api-Key", "secret-key"));
+
+        assertThat(log).contains("X-Signature=[ BLACKLISTED ]", "Authorization=[ BLACKLISTED ]", "X-Api-Key=[ BLACKLISTED ]")
+                .doesNotContain("secret-signature", "secret-jwt", "secret-key");
+    }
+
+    @Test
+    void successfulCall_logsNothing() throws IOException {
+        String log = captureLog(server -> new LocalApiSpec().at(server).bearer("secret-jwt")
+                .get("/ok").then().statusCode(200));
+
+        assertThat(log).isEmpty();
+    }
+
+    /** Points the spec at a local server whose /fail answers 500 and /ok answers 200. */
+    static class LocalApiSpec extends FakeApiSpec {
+        private String url = "http://127.0.0.1";
+
+        LocalApiSpec at(HttpServer server) {
+            url = "http://127.0.0.1:" + server.getAddress().getPort();
+            return this;
+        }
+
+        @Override
+        protected String getUrl() {
+            return url;
+        }
+
+        @Override
+        protected String getPath() {
+            return "";
+        }
+    }
+
+    private static String logOfFailedCall(LocalApiSpec apiSpec, Function<LocalApiSpec, RequestSpecification> request) throws IOException {
+        return captureLog(server -> assertThatThrownBy(() -> request.apply(apiSpec.at(server)).get("/fail").then().statusCode(200))
+                .isInstanceOf(AssertionError.class));
+    }
+
+    /** REST-assured's LogConfig writes to the System.out it saw when the spec was built, so the swap comes first. */
+    private static String captureLog(Consumer<HttpServer> call) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            boolean ok = exchange.getRequestURI().getPath().equals("/ok");
+            byte[] body = "{}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(ok ? 200 : 500, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+
+        PrintStream original = System.out;
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
+        try {
+            call.accept(server);
+        } finally {
+            System.setOut(original);
+            server.stop(0);
+        }
+        return captured.toString(StandardCharsets.UTF_8);
     }
 
     @Test
