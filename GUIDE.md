@@ -244,8 +244,9 @@ soft failure is never reported.
   and the value typed (masked when the locator mentions a password). An action slower than 3 s logs at WARN, a failed
   one at ERROR with the error's first line; the exception itself is rethrown unchanged.
 - **Run banner — `BannerPrinter`.** Prints the run's settings as aligned `key › value` lines at the start of a run,
-  under your own ASCII-art logo in a colour gradient (`print(logo, values)`, or `print(logo, from, to, values)` for your
-  colours). The logo stays in your suite; the library only draws it.
+  under your suite's ASCII-art logo in a colour gradient. Put the logo in `src/main/resources/banner.txt` and call
+  `print(values)` (or `print(from, to, values)` for your colours); `print(logo, values)` draws a logo you build in code
+  instead. The logo stays in your suite; the library only draws it.
 - **Utilities.**
   - `EnumUtils` — loose text to enum constant (`parse`, `parseSealed`, `tryParse`).
   - `TextUtils` — numbers, digits and dates out of UI text.

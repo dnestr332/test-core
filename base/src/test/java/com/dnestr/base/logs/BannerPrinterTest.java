@@ -2,10 +2,16 @@ package com.dnestr.base.logs;
 
 import com.dnestr.base.logs.BannerPrinter.Rgb;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.PrintStream;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +85,85 @@ class BannerPrinterTest {
         String printed = captured.toString(StandardCharsets.UTF_8);
         assertThat(printed).contains("\u001B[38;2;255;230;0mL", "\u001B[38;2;255;120;0mO");
         assertThat(plainLines(printed)).contains("Run › CI");
+    }
+
+    @Test
+    void readLogo_withNoBannerOnTheClasspath_isEmpty(@TempDir Path classpath) throws IOException {
+        try (URLClassLoader loader = loaderOf(classpath)) {
+            assertThat(BannerPrinter.readLogo(loader, "banner.txt")).isEmpty();
+        }
+    }
+
+    @Test
+    void readLogo_readsTheBannerAsUtf8(@TempDir Path classpath) throws IOException {
+        Files.writeString(classpath.resolve("banner.txt"), "███╗\n╚══╝\n", StandardCharsets.UTF_8);
+
+        try (URLClassLoader loader = loaderOf(classpath)) {
+            assertThat(BannerPrinter.readLogo(loader, "banner.txt")).isEqualTo("███╗\n╚══╝\n");
+        }
+    }
+
+    @Test
+    void readLogo_withABannerThatIsNotUtf8_leavesItOut(@TempDir Path classpath) throws IOException {
+        Files.write(classpath.resolve("banner.txt"), new byte[]{'A', (byte) 0xC3, (byte) 0x28});
+
+        try (URLClassLoader loader = loaderOf(classpath)) {
+            assertThat(BannerPrinter.readLogo(loader, "banner.txt")).isEmpty();
+        }
+    }
+
+    @Test
+    void print_drawsTheClasspathBannerAboveTheValues(@TempDir Path classpath) throws IOException {
+        Files.writeString(classpath.resolve("banner.txt"), "AB", StandardCharsets.UTF_8);
+
+        String printed = printedWithClasspath(classpath, () -> BannerPrinter.print(Map.of("Run", "CI")));
+
+        assertThat(printed).contains("\u001B[38;2;255;230;0mA", "\u001B[38;2;255;120;0mB");
+        assertThat(plainLines(printed)).containsExactly("AB", "Run › CI");
+    }
+
+    @Test
+    void print_drawsTheClasspathBannerInTheGivenColours(@TempDir Path classpath) throws IOException {
+        Files.writeString(classpath.resolve("banner.txt"), "AB", StandardCharsets.UTF_8);
+
+        String printed = printedWithClasspath(classpath, () -> BannerPrinter.print(RED, BLUE, Map.of("Run", "CI")));
+
+        assertThat(printed).contains("\u001B[38;2;255;0;0mA", "\u001B[38;2;0;0;255mB");
+    }
+
+    @Test
+    void print_withNoClasspathBanner_printsOnlyTheValues(@TempDir Path classpath) throws IOException {
+        String printed = printedWithClasspath(classpath, () -> BannerPrinter.print(Map.of("Run", "CI")));
+
+        assertThat(printed).doesNotContain("\u001B[38;2;");
+        assertThat(plainLines(printed)).containsExactly("Run › CI");
+    }
+
+    private static URLClassLoader loaderOf(Path classpath) throws IOException {
+        return new URLClassLoader(new URL[]{classpath.toUri().toURL()}, null);
+    }
+
+    private static String printedWithClasspath(Path classpath, Runnable print) throws IOException {
+        Thread thread = Thread.currentThread();
+        ClassLoader original = thread.getContextClassLoader();
+        try (URLClassLoader loader = loaderOf(classpath)) {
+            thread.setContextClassLoader(loader);
+            return printed(print);
+        } finally {
+            thread.setContextClassLoader(original);
+        }
+    }
+
+    private static String printed(Runnable print) {
+        PrintStream original = System.out;
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
+        try {
+            print.run();
+        } finally {
+            System.setOut(original);
+        }
+        return captured.toString(StandardCharsets.UTF_8);
     }
 
     /** The banner's non-blank lines without ANSI codes or the left indent. */

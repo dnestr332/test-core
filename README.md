@@ -16,7 +16,7 @@ This repository is a Maven multi-module project:
 
 ## Consuming this library
 
-Published via [JitPack](https://jitpack.io/). Add the JitPack repository and the module(s) you need as a dependency, pinned to a released tag (e.g. `5.3.0`):
+Published via [JitPack](https://jitpack.io/). Add the JitPack repository and the module(s) you need as a dependency, pinned to a released tag (e.g. `5.4.0`):
 
 ```xml
 <repositories>
@@ -30,7 +30,7 @@ Published via [JitPack](https://jitpack.io/). Add the JitPack repository and the
     <dependency>
         <groupId>com.github.dnestr332.test-core</groupId>
         <artifactId>base</artifactId>
-        <version>5.3.0</version>
+        <version>5.4.0</version>
     </dependency>
     <!-- and/or web / mobile -->
 </dependencies>
@@ -61,6 +61,19 @@ mvn clean install -DskipTests
   ```bash
   mvn test -pl base
   ```
+
+# 5.4.0
+
+## Base Core
+
+### Additions
+- `BannerPrinter.print(from, to, values)`: the classpath banner in your own gradient
+
+### Changes
+- `BannerPrinter.print(values)` draws a `banner.txt` at the root of the classpath (`src/main/resources/banner.txt`)
+  above the values, so a suite keeps its logo as a plain file instead of a Java string. With no `banner.txt` it prints
+  the values alone, as before; one that isn't UTF-8 text or can't be read is left out with a warning, never failing
+  the run. `print(logo, ...)` still draws exactly the text it is given
 
 # 5.3.0
 
