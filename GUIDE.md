@@ -243,6 +243,9 @@ soft failure is never reported.
   which writes one line under the `ElementActions` logger once the action ends: the action, its duration, the locator
   and the value typed (masked when the locator mentions a password). An action slower than 3 s logs at WARN, a failed
   one at ERROR with the error's first line; the exception itself is rethrown unchanged.
+- **Run banner — `BannerPrinter`.** Prints the run's settings as aligned `key › value` lines at the start of a run,
+  under your own ASCII-art logo in a colour gradient (`print(logo, values)`, or `print(logo, from, to, values)` for your
+  colours). The logo stays in your suite; the library only draws it.
 - **Utilities.**
   - `EnumUtils` — loose text to enum constant (`parse`, `parseSealed`, `tryParse`).
   - `TextUtils` — numbers, digits and dates out of UI text.

@@ -16,7 +16,7 @@ This repository is a Maven multi-module project:
 
 ## Consuming this library
 
-Published via [JitPack](https://jitpack.io/). Add the JitPack repository and the module(s) you need as a dependency, pinned to a released tag (e.g. `5.2.0`):
+Published via [JitPack](https://jitpack.io/). Add the JitPack repository and the module(s) you need as a dependency, pinned to a released tag (e.g. `5.3.0`):
 
 ```xml
 <repositories>
@@ -30,7 +30,7 @@ Published via [JitPack](https://jitpack.io/). Add the JitPack repository and the
     <dependency>
         <groupId>com.github.dnestr332.test-core</groupId>
         <artifactId>base</artifactId>
-        <version>5.2.0</version>
+        <version>5.3.0</version>
     </dependency>
     <!-- and/or web / mobile -->
 </dependencies>
@@ -61,6 +61,15 @@ mvn clean install -DskipTests
   ```bash
   mvn test -pl base
   ```
+
+# 5.3.0
+
+## Base Core
+
+### Additions
+- `BannerPrinter`, the run's start-up banner: the run's settings as aligned `key › value` lines under an optional
+  ASCII-art logo drawn in a colour gradient (`print(values)`, `print(logo, values)`, `print(logo, from, to, values)`).
+  The logo is the caller's; a one-character logo takes the first colour
 
 # 5.2.0
 
