@@ -66,7 +66,7 @@ public class Softly {
         try {
             getSoftly().assertAll();
         } finally {
-            SOFTLY.remove();
+            reset();
         }
     }
 

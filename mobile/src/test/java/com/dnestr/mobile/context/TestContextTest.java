@@ -48,12 +48,6 @@ class TestContextTest {
     }
 
     @Test
-    void isCiMatchesEnvironmentVariable() {
-        boolean expected = "true".equalsIgnoreCase(System.getenv("CI"));
-        assertThat(TestContext.isCi()).isEqualTo(expected);
-    }
-
-    @Test
     void platformIsCachedUntilCleared() {
         System.setProperty("platform", "ANDROID");
         assertThat(TestContext.getPlatform()).isEqualTo(MobilePlatform.ANDROID);

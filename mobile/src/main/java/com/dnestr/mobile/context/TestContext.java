@@ -43,11 +43,6 @@ public class TestContext {
         PLATFORM.remove();
     }
 
-    /** Whether the {@code CI} environment variable is set to {@code "true"} (case-insensitive). */
-    public boolean isCi() {
-        return "true".equalsIgnoreCase(System.getenv("CI"));
-    }
-
     /** Whether the current thread's platform ({@link #getPlatform()}) is {@link MobilePlatform#ANDROID}. */
     public boolean isAndroid() {
         return getPlatform() == MobilePlatform.ANDROID;

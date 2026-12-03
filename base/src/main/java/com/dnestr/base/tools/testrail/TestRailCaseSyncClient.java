@@ -109,7 +109,7 @@ public class TestRailCaseSyncClient {
                 .body(body)
                 .post("/index.php?/api/v2/add_case/" + sectionId);
         requireOk(response, "add_case/" + sectionId);
-        log.info("add_case raw response: {}", response.asString());
+        log.debug("add_case raw response: {}", response.asString());
 
         long caseId = response.jsonPath().getLong("id");
         log.info("Created TestRail case C{} - '{}'", caseId, title);

@@ -16,7 +16,7 @@ This repository is a Maven multi-module project:
 
 ## Consuming this library
 
-Published via [JitPack](https://jitpack.io/). Add the JitPack repository and the module(s) you need as a dependency, pinned to a released tag (e.g. `5.4.0`):
+Published via [JitPack](https://jitpack.io/). Add the JitPack repository and the module(s) you need as a dependency, pinned to a released tag (e.g. `5.4.1`):
 
 ```xml
 <repositories>
@@ -30,7 +30,7 @@ Published via [JitPack](https://jitpack.io/). Add the JitPack repository and the
     <dependency>
         <groupId>com.github.dnestr332.test-core</groupId>
         <artifactId>base</artifactId>
-        <version>5.4.0</version>
+        <version>5.4.1</version>
     </dependency>
     <!-- and/or web / mobile -->
 </dependencies>
@@ -61,6 +61,14 @@ mvn clean install -DskipTests
   ```bash
   mvn test -pl base
   ```
+
+# 5.4.1
+
+## Base Core
+
+### Changes
+- `TestRailCaseSyncClient.createCase` logs the raw `add_case` response at DEBUG instead of INFO, so a sync prints
+  one `Created TestRail case C<id> - '<title>'` line per case
 
 # 5.4.0
 
